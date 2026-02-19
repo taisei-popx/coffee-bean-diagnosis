@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POPX Coffee Bean Personality - 色で診断するコーヒー豆タイプ</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700;900&family=Playfair+Display:wght@700;900&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg-primary: #0a0a0a;
+    --bg-secondary: #141414;
+    --bg-card: #1a1a1a;
+    --text-primary: #f5f0eb;
+    --text-secondary: #a09890;
+    --accent: #c8956c;
+    --accent-light: #e8b08a;
+  }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .screen {
+    display: none;
+    min-height: 100vh;
+    animation: fadeIn 0.8s ease;
+  }
+  .screen.active { display: flex; flex-direction: column; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ===== START SCREEN ===== */
+  #startScreen {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 2rem;
+    background: radial-gradient(ellipse at center, #1a1410 0%, #0a0a0a 70%);
+  }
+
+  .start-logo {
+    width: 120px; height: 120px;
+    margin-bottom: 2rem;
+    animation: float 3s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  .start-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    margin-bottom: 0.5rem;
+    background: linear-gradient(135deg, #e8b08a, #c8956c, #8b6543);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .start-subtitle {
+    font-size: clamp(0.9rem, 2.5vw, 1.2rem);
+    color: var(--text-secondary);
+    margin-bottom: 3rem;
+    font-weight: 300;
+    letter-spacing: 0.15em;
+  }
+
+  .start-btn {
+    position: relative;
+    padding: 1.1rem 3.5rem;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(135deg, #c8956c, #8b6543);
+    border: none;
+    border-radius: 60px;
+    cursor: pointer;
+    letter-spacing: 0.1em;
+    transition: all 0.4s ease;
+    overflow: hidden;
+  }
+  .start-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 15px 40px rgba(200, 149, 108, 0.3);
+  }
+  .start-btn::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 62px;
+    background: linear-gradient(135deg, #e8b08a, #c8956c, #8b6543, #c8956c);
+    z-index: -1;
+    filter: blur(10px);
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .start-btn:hover::after { opacity: 0.6; }
+
+  .start-desc {
+    max-width: 480px;
+    margin-top: 2.5rem;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    line-height: 1.8;
+    opacity: 0.7;
+  }
+
+  .start-powered {
+    margin-top: 1.5rem;
+    font-size: 0.7rem;
+    color: rgba(160,152,144,0.5);
+    letter-spacing: 0.1em;
+  }
+
+  /* ===== COLOR PICKER SCREEN ===== */
+  #colorScreen {
+    align-items: center;
+    padding: 2rem;
+  }
+
+  .screen-header {
+    text-align: center;
+    margin: 2rem 0;
+  }
+  .screen-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.5rem, 4vw, 2.2rem);
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+  .screen-header p {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    font-weight: 300;
+  }
+
+  .color-picker-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2rem;
+    width: 100%;
+    max-width: 600px;
+  }
+
+  .color-wheel-container {
+    position: relative;
+    width: min(340px, 80vw);
+    height: min(340px, 80vw);
+  }
+
+  .color-wheel-canvas {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    cursor: crosshair;
+    box-shadow: 0 0 60px rgba(200, 149, 108, 0.15);
+    transition: box-shadow 0.3s;
+  }
+  .color-wheel-canvas:hover {
+    box-shadow: 0 0 80px rgba(200, 149, 108, 0.25);
+  }
+
+  .wheel-selector {
+    position: absolute;
+    width: 28px; height: 28px;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 10px rgba(0,0,0,0.5), inset 0 0 5px rgba(0,0,0,0.2);
+    transition: box-shadow 0.2s;
+    z-index: 2;
+  }
+
+  .selected-color-preview {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1.2rem 2rem;
+    background: var(--bg-card);
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .color-swatch {
+    width: 60px; height: 60px;
+    border-radius: 16px;
+    border: 2px solid rgba(255,255,255,0.1);
+    transition: all 0.3s;
+  }
+
+  .color-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+  .color-name { font-weight: 700; font-size: 1.1rem; }
+  .color-hex { font-family: monospace; color: var(--text-secondary); font-size: 0.85rem; }
+
+  .brightness-control {
+    width: 100%;
+    max-width: 340px;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .brightness-label { font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; }
+  .brightness-slider {
+    flex: 1;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 8px;
+    border-radius: 4px;
+    background: linear-gradient(to right, #000, #fff);
+    outline: none;
+    cursor: pointer;
+  }
+  .brightness-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--accent);
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+
+  .diagnose-btn {
+    padding: 1rem 3rem;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(135deg, #c8956c, #8b6543);
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    letter-spacing: 0.1em;
+    transition: all 0.3s;
+    margin: 1.5rem 0 2rem;
+  }
+  .diagnose-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(200, 149, 108, 0.3);
+  }
+
+  /* ===== LOADING ===== */
+  #loadingScreen {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 2rem;
+  }
+
+  .loading-coffee { position: relative; width: 100px; height: 130px; margin-bottom: 2rem; }
+  .coffee-cup {
+    width: 80px; height: 70px;
+    background: var(--accent);
+    border-radius: 0 0 25px 25px;
+    position: absolute;
+    bottom: 0; left: 10px;
+  }
+  .coffee-cup::before {
+    content: '';
+    position: absolute;
+    right: -18px; top: 12px;
+    width: 20px; height: 30px;
+    border: 4px solid var(--accent);
+    border-left: none;
+    border-radius: 0 10px 10px 0;
+  }
+  .steam { position: absolute; top: -10px; display: flex; gap: 8px; left: 20px; }
+  .steam span {
+    width: 4px; height: 30px;
+    background: rgba(200,149,108,0.4);
+    border-radius: 2px;
+    animation: steamAnim 1.5s ease-in-out infinite;
+  }
+  .steam span:nth-child(2) { animation-delay: 0.3s; height: 25px; }
+  .steam span:nth-child(3) { animation-delay: 0.6s; height: 20px; }
+
+  @keyframes steamAnim {
+    0% { transform: translateY(0) scaleX(1); opacity: 0.4; }
+    50% { transform: translateY(-15px) scaleX(1.5); opacity: 0.8; }
+    100% { transform: translateY(-30px) scaleX(0.5); opacity: 0; }
+  }
+
+  .loading-text { font-size: 1.1rem; color: var(--text-secondary); animation: pulse 1.5s ease-in-out infinite; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+  }
+
+  .loading-bar { width: 200px; height: 4px; background: var(--bg-card); border-radius: 2px; margin-top: 1.5rem; overflow: hidden; }
+  .loading-bar-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-light)); border-radius: 2px; transition: width 0.3s; }
+
+  /* ===== RESULT SCREEN ===== */
+  #resultScreen {
+    align-items: center;
+    padding: 2rem;
+    padding-bottom: 4rem;
+    background: radial-gradient(ellipse at top, #1a1410 0%, #0a0a0a 60%);
+  }
+
+  .result-type-badge {
+    margin-top: 2rem;
+    padding: 0.5rem 1.5rem;
+    background: rgba(200,149,108,0.15);
+    border: 1px solid rgba(200,149,108,0.3);
+    border-radius: 30px;
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    color: var(--accent-light);
+    font-weight: 500;
+  }
+
+  .result-mbti {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3rem, 10vw, 5rem);
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    margin: 0.5rem 0;
+    background: linear-gradient(135deg, var(--result-color-1, #e8b08a), var(--result-color-2, #c8956c));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .result-name { font-size: clamp(1.2rem, 3.5vw, 1.8rem); font-weight: 700; margin-bottom: 0.3rem; text-align:center; }
+  .result-roaster { font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 0.2rem; }
+  .result-origin { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.3rem; }
+  .result-process { font-size: 0.75rem; color: rgba(200,149,108,0.7); margin-bottom: 1.5rem; }
+
+  .result-flavors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    justify-content: center;
+    max-width: 480px;
+    margin-bottom: 2rem;
+  }
+  .flavor-tag {
+    padding: 0.35rem 0.8rem;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 20px;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+  }
+
+  /* Character - Silver Ratio 1:1.414 (白銀比) */
+  .character-container {
+    position: relative;
+    width: min(220px, 55vw);
+    height: min(311px, calc(55vw * 1.414));
+    margin: 1rem 0 2rem;
+  }
+  .character-bg {
+    position: absolute;
+    inset: 0;
+    border-radius: 40%;
+    opacity: 0.15;
+    filter: blur(40px);
+  }
+  .character-svg {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    z-index: 1;
+    animation: characterBounce 3s ease-in-out infinite;
+  }
+
+  @keyframes characterBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  /* Stats */
+  .stats-card {
+    width: 100%;
+    max-width: 480px;
+    background: var(--bg-card);
+    border-radius: 24px;
+    padding: 2rem;
+    border: 1px solid rgba(255,255,255,0.06);
+    margin-bottom: 1.5rem;
+  }
+  .stats-title { font-size: 0.75rem; letter-spacing: 0.2em; color: var(--text-secondary); margin-bottom: 1.2rem; text-transform: uppercase; }
+
+  .stat-row { display: flex; align-items: center; margin-bottom: 1rem; }
+  .stat-row:last-child { margin-bottom: 0; }
+  .stat-label { width: 80px; font-size: 0.8rem; color: var(--text-secondary); flex-shrink: 0; }
+  .stat-bar-bg { flex: 1; height: 8px; background: rgba(255,255,255,0.06); border-radius: 4px; overflow: hidden; margin: 0 0.8rem; }
+  .stat-bar-fill { height: 100%; border-radius: 4px; width: 0; transition: width 1.2s cubic-bezier(0.22, 1, 0.36, 1); }
+  .stat-value { width: 35px; text-align: right; font-size: 0.85rem; font-weight: 700; flex-shrink: 0; }
+
+  .desc-card {
+    width: 100%;
+    max-width: 480px;
+    background: var(--bg-card);
+    border-radius: 24px;
+    padding: 2rem;
+    border: 1px solid rgba(255,255,255,0.06);
+    margin-bottom: 1.5rem;
+  }
+  .desc-text { font-size: 0.95rem; line-height: 1.9; color: var(--text-secondary); font-weight: 300; }
+
+  /* Compatibility */
+  .compat-section { width: 100%; max-width: 480px; margin-bottom: 1.5rem; }
+  .compat-title { font-size: 0.75rem; letter-spacing: 0.2em; color: var(--text-secondary); margin-bottom: 1rem; text-transform: uppercase; }
+  .compat-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+  .compat-card {
+    background: var(--bg-card);
+    border-radius: 16px;
+    padding: 1.2rem;
+    border: 1px solid rgba(255,255,255,0.06);
+    text-align: center;
+  }
+  .compat-card-label { font-size: 0.7rem; color: var(--text-secondary); margin-bottom: 0.4rem; }
+  .compat-card-type { font-weight: 700; font-size: 1.1rem; letter-spacing: 0.05em; }
+  .compat-card-name { font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.2rem; line-height: 1.4; }
+
+  /* Map section */
+  .map-section {
+    margin: 2rem auto;
+    max-width: 480px;
+    text-align: center;
+  }
+  .map-section .stats-title { margin-bottom: 0.8rem; }
+  .map-section iframe {
+    width: 100%;
+    height: 300px;
+    border: none;
+    border-radius: 16px;
+    filter: brightness(0.9) contrast(1.1);
+  }
+  .map-section .map-caption {
+    margin-top: 0.6rem;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    opacity: 0.7;
+  }
+
+  .retry-btn {
+    padding: 0.9rem 2.5rem;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    background: transparent;
+    border: 1.5px solid rgba(255,255,255,0.15);
+    border-radius: 50px;
+    cursor: pointer;
+    letter-spacing: 0.1em;
+    transition: all 0.3s;
+    margin-top: 1rem;
+  }
+  .retry-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent-light);
+    background: rgba(200,149,108,0.08);
+  }
+
+  .share-section { display: flex; gap: 0.8rem; margin-top: 1.5rem; }
+  .share-btn {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-size: 1.2rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+  }
+  .share-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent-light);
+    transform: translateY(-2px);
+  }
+
+  /* Other beans in same type */
+  .also-section {
+    width: 100%;
+    max-width: 480px;
+    margin-bottom: 1.5rem;
+  }
+  .also-beans {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .also-bean {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.7rem 1rem;
+    background: var(--bg-card);
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.04);
+    font-size: 0.8rem;
+  }
+  .also-bean-name { color: var(--text-secondary); flex: 1; }
+  .also-bean-roaster { color: rgba(160,152,144,0.5); font-size: 0.7rem; margin-left: 0.5rem; }
+
+  @media (max-width: 480px) {
+    .selected-color-preview { padding: 1rem 1.2rem; gap: 1rem; }
+    .color-swatch { width: 48px; height: 48px; border-radius: 12px; }
+    .stats-card, .desc-card { padding: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- START SCREEN -->
+<div id="startScreen" class="screen active">
+  <svg class="start-logo" viewBox="0 0 120 120" fill="none">
+    <circle cx="60" cy="60" r="56" stroke="#c8956c" stroke-width="2" opacity="0.3"/>
+    <ellipse cx="60" cy="65" rx="30" ry="25" fill="#c8956c" opacity="0.2"/>
+    <path d="M35 50 C35 35, 85 35, 85 50 L85 78 C85 93, 35 93, 35 78 Z" fill="#8b6543" opacity="0.8"/>
+    <path d="M35 50 C35 35, 85 35, 85 50 C85 60, 35 60, 35 50 Z" fill="#c8956c"/>
+    <ellipse cx="60" cy="50" rx="25" ry="8" fill="#a07850" opacity="0.6"/>
+    <path d="M85 55 Q100 58, 98 72 Q96 82, 85 75" stroke="#8b6543" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M48 38 Q46 28, 50 22" stroke="#c8956c" stroke-width="2" fill="none" opacity="0.4" stroke-linecap="round">
+      <animate attributeName="d" values="M48 38 Q46 28, 50 22;M48 38 Q44 25, 50 18;M48 38 Q46 28, 50 22" dur="2s" repeatCount="indefinite"/>
+    </path>
+    <path d="M60 36 Q58 26, 62 20" stroke="#c8956c" stroke-width="2" fill="none" opacity="0.3" stroke-linecap="round">
+      <animate attributeName="d" values="M60 36 Q58 26, 62 20;M60 36 Q56 22, 62 16;M60 36 Q58 26, 62 20" dur="2.5s" repeatCount="indefinite"/>
+    </path>
+    <path d="M72 38 Q70 28, 74 22" stroke="#c8956c" stroke-width="2" fill="none" opacity="0.35" stroke-linecap="round">
+      <animate attributeName="d" values="M72 38 Q70 28, 74 22;M72 38 Q68 25, 74 18;M72 38 Q70 28, 74 22" dur="1.8s" repeatCount="indefinite"/>
+    </path>
+  </svg>
+  <h1 class="start-title">POPX Coffee<br>Personality</h1>
+  <p class="start-subtitle">色で診断する、あなたのコーヒー豆タイプ</p>
+  <button class="start-btn" onclick="goToColor()">診断をはじめる</button>
+  <p class="start-desc">
+    直感で好きな色を選んでください。<br>
+    世界中のおいしいものを探す旅の途中で見つけた<br>
+    64種類の豆から、あなたにぴったりの一杯を診断します。
+  </p>
+  <p class="start-powered">Powered by POPX Beans Manager · 64 beans · greekee</p>
+</div>
+
+<!-- COLOR PICKER SCREEN -->
+<div id="colorScreen" class="screen">
+  <div class="screen-header">
+    <h2>直感で、好きな色を選んで</h2>
+    <p>カラーホイールをタップして、惹かれる色を選択してください</p>
+  </div>
+  <div class="color-picker-area">
+    <div class="color-wheel-container">
+      <canvas id="colorWheel" class="color-wheel-canvas"></canvas>
+      <div id="wheelSelector" class="wheel-selector"></div>
+    </div>
+    <div class="brightness-control">
+      <span class="brightness-label">暗</span>
+      <input type="range" id="brightnessSlider" class="brightness-slider" min="20" max="100" value="70">
+      <span class="brightness-label">明</span>
+    </div>
+    <div class="selected-color-preview">
+      <div id="colorSwatch" class="color-swatch" style="background:#c8956c"></div>
+      <div class="color-info">
+        <span id="colorName" class="color-name">色を選択してください</span>
+        <span id="colorHex" class="color-hex">#C8956C</span>
+      </div>
+    </div>
+    <button class="diagnose-btn" onclick="startDiagnosis()">この色で診断する</button>
+  </div>
+</div>
+
+<!-- LOADING SCREEN -->
+<div id="loadingScreen" class="screen">
+  <div class="loading-coffee">
+    <div class="steam"><span></span><span></span><span></span></div>
+    <div class="coffee-cup"></div>
+  </div>
+  <p class="loading-text">64種類の豆からあなたの一杯を抽出中...</p>
+  <div class="loading-bar"><div id="loadingBarFill" class="loading-bar-fill"></div></div>
+</div>
+
+<!-- RESULT SCREEN -->
+<div id="resultScreen" class="screen">
+  <div class="result-type-badge">YOUR COFFEE BEAN TYPE</div>
+  <div id="resultMBTI" class="result-mbti">FLRL</div>
+  <div id="resultName" class="result-name"></div>
+  <div id="resultRoaster" class="result-roaster"></div>
+  <div id="resultOrigin" class="result-origin"></div>
+  <div id="resultProcess" class="result-process"></div>
+  <div id="resultFlavors" class="result-flavors"></div>
+
+  <div class="character-container">
+    <div id="characterBg" class="character-bg"></div>
+    <svg id="characterSvg" class="character-svg" viewBox="0 0 230 283"></svg>
+  </div>
+
+  <div class="stats-card">
+    <div class="stats-title">FLAVOR PROFILE</div>
+    <div id="statsContainer"></div>
+  </div>
+
+  <div class="desc-card">
+    <div class="stats-title">PERSONALITY</div>
+    <p id="resultDesc" class="desc-text"></p>
+  </div>
+
+  <div class="compat-section">
+    <div class="compat-title">COMPATIBILITY</div>
+    <div id="compatCards" class="compat-cards"></div>
+  </div>
+
+  <div class="also-section">
+    <div class="compat-title">SAME TYPE BEANS</div>
+    <div id="alsoBeansContainer" class="also-beans"></div>
+  </div>
+
+  <div class="map-section">
+    <div class="stats-title">☕ WHERE TO DRINK</div>
+    <iframe
+      src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3242.0!2d139.6902576!3d35.6482135!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x60188b00044135ff%3A0xe45dfebd7749977b!2sgreekee!5e0!3m2!1sja!2sjp!4v1"
+      allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade">
+    </iframe>
+    <p class="map-caption">greekee 中目黒 — Powered by POPX Beans Manager</p>
+  </div>
+
+  <button class="retry-btn" onclick="retry()">もう一度診断する</button>
+
+  <div class="share-section">
+    <button class="share-btn" onclick="shareResult()" title="結果をコピー">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<script>
+// ===== State =====
+let selectedHue = 30;
+let selectedSat = 70;
+let selectedLight = 70;
+let selectedHex = '#c8956c';
+
+// ===== POPX Bean Database (64 beans) =====
+const allBeans = [
+  { name: 'Geometry', roaster: 'Onyx Coffee Lab', price: 3420, origin: 'Colombia / Ethiopia', process: 'Washed', flavors: ['Berries', 'Stone Fruit', 'Earl Grey', 'Honeysuckle', 'Round'] },
+  { name: 'Decaf Colombia Jhoan Vergara Pink Bourbon', roaster: 'Onyx Coffee Lab', price: 5320, origin: 'Colombia', process: 'Anaerobic Washed (Swiss Water Decaf)', flavors: ['Tangerine', 'Oolong Tea', 'Mulling Spices', 'Hazelnut'] },
+  { name: 'Colombia Jhoan Vergara Java', roaster: 'Onyx Coffee Lab', price: 19000, origin: 'Colombia', process: 'Anaerobic Natural', flavors: ['Cherry', 'Mixed Berries', 'Violet', 'Fruit Punch'] },
+  { name: 'Colombia La Riviera Nitro Watermelon', roaster: 'Onyx Coffee Lab', price: 7904, origin: 'Colombia', process: 'Anaerobic Washed, Innoculated (Nitro Watermelon)', flavors: ['Watermelon', 'Raspberry', 'Green Apple', 'Rose'] },
+  { name: 'Ethiopia Bochesa Anaerobic Washed', roaster: 'Onyx Coffee Lab', price: 1216, origin: 'Ethiopia', process: 'Anaerobic Washed', flavors: ['Peach', 'Jasmine', 'Yellow Pear', 'Caramel'] },
+  { name: 'Colombia Brayan Alvear Melon Co-Ferment', roaster: 'Onyx Coffee Lab', price: 6080, origin: 'Colombia', process: 'Innoculated (Melon Co-Ferment)', flavors: ['Watermelon', 'Powdery Candy', 'Pineapple', 'Green Apple'] },
+  { name: 'Colombia Altos de Quitumpamba', roaster: 'Onyx Coffee Lab', price: 7448, origin: 'Colombia', process: 'Dry Washed', flavors: ['Bubblegum', 'Tangerine', 'Orange Blossom', 'Vanilla'] },
+  { name: 'Colombia Sebastian Ramirez Caturra IPA', roaster: 'Onyx Coffee Lab', price: 7296, origin: 'Colombia', process: 'Anaerobic Natural, Innoculated', flavors: ['Mango', 'Lemongrass', 'Orange Peel', 'Lemon Candy'] },
+  { name: 'Panama Elida Estate Falda Anaerobic', roaster: 'Onyx Coffee Lab', price: 22496, origin: 'Panama', process: 'Anaerobic Natural', flavors: ['Violet', 'Chocolate Bonbon', 'Hibiscus', 'Creamy'] },
+  { name: 'Colombia Huila La Florida', roaster: 'GLITCH COFFEE & ROASTERS', price: 4200, origin: 'Colombia', process: 'Coconut Washed', flavors: ['Coconut', 'White Chocolate', 'Cinnamon', 'Smooth', 'Sweet'] },
+  { name: 'Agrícola Geisha Anaerobic Washed', roaster: 'Rose Coffee', price: 0, origin: 'Panama', process: 'Anaerobic Washed', flavors: ['Complex', 'Clean', 'Floral'] },
+  { name: 'Janson Natural Geisha 942', roaster: 'Rose Coffee', price: 0, origin: 'Panama', process: 'Natural', flavors: ['Complex', 'Fruity'] },
+  { name: 'Mil Cumbres Geisha Washed', roaster: 'Rose Coffee', price: 0, origin: 'Panama', process: 'Washed', flavors: ['White Grapefruit', 'Nectarine', 'Jasmine', 'Vanilla'] },
+  { name: 'Ponderosa Geisha Anaerobic Natural', roaster: 'Rose Coffee', price: 0, origin: 'Panama', process: 'Anaerobic Natural', flavors: ['White Peach', 'Lemon Zest', 'Floral', 'Green Tea'] },
+  { name: 'Jurutungo Geisha Natural', roaster: 'Rose Coffee', price: 0, origin: 'Panama', process: 'Anaerobic Natural', flavors: ['Complex', 'Fruity'] },
+  { name: 'Yusuf Natural', roaster: 'Rose Coffee', price: 0, origin: 'Ethiopia', process: 'Natural', flavors: ['Tropical Fruits', 'Grape', 'Sweet', 'Round'] },
+  { name: 'El Paraiso Lychee Lot Double Anaerobic Washed', roaster: 'TRUNK COFFEE', price: 3000, origin: 'Colombia', process: 'Double Anaerobic Washed', flavors: ['Strawberry Milk', 'Blueberry Jam', 'Lychee', 'Elegant Fragrance', 'Sweet Finish'] },
+  { name: 'Sangria Washed EL EDEN', roaster: 'TRUNK COFFEE', price: 2300, origin: 'Colombia', process: 'Washed Co-ferment (190hr)', flavors: ['Cranberry', 'Raspberry', 'Pomegranate', 'Hibiscus', 'Rose Tea', 'Passion Fruit'] },
+  { name: 'ルワンダ レメラ アンダーシェイド Lot 2', roaster: 'IOLITE COFFEE ROASTERS', price: 2160, origin: 'Rwanda', process: 'Washed', flavors: ['Floral', 'Clean', 'Refreshing'] },
+  { name: 'エルサルバドル オスカル・アギラル ナチュラル', roaster: 'IOLITE COFFEE ROASTERS', price: 3780, origin: 'El Salvador', process: 'Natural', flavors: ['Fruity', 'Chocolate', 'Clear'] },
+  { name: 'Jhoan', roaster: 'Coffee Collective', price: 5288, origin: 'Colombia', process: 'Thermal Shock Washed', flavors: ['Blackcurrant', 'Wine Gums', 'Apple', 'Sweet & Aromatic'] },
+  { name: 'Aga', roaster: 'Coffee Collective', price: 3022, origin: 'Ethiopia', process: 'Washed (72-hour soaking)', flavors: ['Bergamot', 'Peach', 'Grapefruit', 'Light & Elegant'] },
+  { name: 'Bekele Anaerobic', roaster: 'Coffee Collective', price: 3412, origin: 'Ethiopia', process: 'Anaerobic Natural', flavors: ['Grapes', 'Apples', 'Bergamot', 'Pineapple', 'Sweet & Fruity'] },
+  { name: 'Alo Coffee Mosto Anaerobic Natural', roaster: 'Hatch Coffee', price: 4721, origin: 'Ethiopia', process: 'Whole Cherry Anaerobic in Mosto', flavors: ['Shine Muscat', 'Pineapple', 'Mango', 'Panela'] },
+  { name: 'El Paraiso Decaf Castillo', roaster: 'Hatch Coffee', price: 3934, origin: 'Colombia', process: 'Anaerobic Washed EA Decaf', flavors: ['Lemon', 'Raspberry', 'Cinnamon', 'Honey'] },
+  { name: 'Aroma Nativo CM412', roaster: 'Hatch Coffee', price: 5620, origin: 'Colombia', process: 'Honey Lactic (Anaerobic + Lactic Bacteria)', flavors: ['Shine Muscat', 'Pineapple', 'Mango', 'Panela'] },
+  { name: 'El Paraiso Letty', roaster: 'Hatch Coffee', price: 7306, origin: 'Colombia', process: 'Double Anaerobic Thermal Shock Washed', flavors: ['White Peach', 'Peach Gummies', 'Oolong', 'Pineapple', 'Caramel'] },
+  { name: 'Alo Mosto Anaerobic Natural', roaster: 'Rose Coffee', price: 5389, origin: 'Ethiopia', process: '96hr Anaerobic Natural with Mosto', flavors: ['Tropical Fruits', 'Grape', 'Bright', 'Sweet', 'Fermented'] },
+  { name: 'The Bedtime Blend (Decaf)', roaster: 'Rose Coffee', price: 2595, origin: 'Brazil / Mexico', process: 'Swiss Water + Mountain Water Decaf', flavors: ['Dark Chocolate', 'Roasted Nuts', 'Malty', 'Sweet', 'Spicy'] },
+  { name: 'Alo Classic Washed', roaster: 'Rose Coffee', price: 3992, origin: 'Ethiopia', process: 'Classic Washed', flavors: ['Jasmine', 'Peach', 'Citrus', 'Pink Pepper', 'Earl Grey Tea'] },
+  { name: 'Alo Special Hybrid Washed', roaster: 'Rose Coffee', price: 3194, origin: 'Ethiopia', process: 'Hybrid Washed (72hr fermentation)', flavors: ['Jasmine', 'Peach', 'Bergamot', 'Tea-like'] },
+  { name: 'Hacienda La Esmeralda Geisha Washed', roaster: 'Rose Coffee', price: 17566, origin: 'Panama', process: 'Washed', flavors: ['Jasmine', 'Orange Blossom', 'Black Tea', 'Peach', 'Lemonade'] },
+  { name: 'Corpachi Pacamara Anaerobic Natural', roaster: 'Rose Coffee', price: 4990, origin: 'Peru', process: 'Anaerobic Natural (72hr Oxidation)', flavors: ['Apricot', 'Grape', 'Raspberry', 'Tea Florals'] },
+  { name: 'El Jardín Pink Bourbon Anaerobic Washed', roaster: 'Rose Coffee', price: 13773, origin: 'Colombia', process: 'Anaerobic Washed', flavors: ['Pink Grapefruit', 'Orange', 'Jammy', 'Juicy', 'Bright Citrus'] },
+  { name: 'Chilaka 240hr Natural', roaster: 'Rose Coffee', price: 5190, origin: 'Ethiopia', process: '240hr Anaerobic Natural', flavors: ['Strawberry', 'Grape', 'Sweet', 'Round', 'Rich Red Fruit'] },
+  { name: 'Finca Sophia GW2 Estación', roaster: 'Tanat Coffee', price: 8578, origin: 'Panama', process: 'Washed', flavors: ['Grapefruit', 'Peach', 'Jasmine', 'Chamomile'] },
+  { name: 'Finca Hartmann Great Reserve Geisha Natural Lot 53', roaster: 'Tanat Coffee', price: 7718, origin: 'Panama', process: 'Natural', flavors: ['Complex', 'Fruity'] },
+  { name: 'Elida Aguacate Geisha Washed 3004', roaster: 'Tanat Coffee', price: 6514, origin: 'Panama', process: 'Washed', flavors: ['Violet', 'Blackberry', 'Kiwi', 'Cherry'] },
+  { name: 'Gesha Village Surma Lot 25/051 Natural', roaster: 'Tanat Coffee', price: 4797, origin: 'Ethiopia', process: 'Natural', flavors: ['Oolong', 'Peach', 'Honey', 'Cherry Blossom', 'Citrus'] },
+  { name: 'El Injerto SL-28 Washed', roaster: 'Tanat Coffee', price: 4108, origin: 'Guatemala', process: 'Washed', flavors: ['Blackcurrant', 'Cardamom', 'Date'] },
+  { name: 'Finca Sophia GW1 Piedra', roaster: 'Tanat Coffee', price: 10297, origin: 'Panama', process: 'Washed', flavors: ['Lemon Candy', 'Bergamot', 'Orange', 'Chamomile'] },
+  { name: 'Finca Sophia GN5 Colibrí', roaster: 'Tanat Coffee', price: 8578, origin: 'Panama', process: 'Natural', flavors: ['Red Berries', 'Bergamot', 'Raisin', 'Black Tea'] },
+  { name: 'Finca La Cabra GW Tanat Lot', roaster: 'Tanat Coffee', price: 5312, origin: 'Panama', process: 'Washed', flavors: ['White Peach', 'Lemongrass', 'Green Tea', 'Flowers'] },
+  { name: 'Finca Hartmann Great Reserve GW Lot 18', roaster: 'Tanat Coffee', price: 7718, origin: 'Panama', process: 'Washed', flavors: ['Jasmine', 'Peach', 'Lemon Candy'] },
+  { name: 'Carmen Estate Palomar GW Lot 4', roaster: 'Tanat Coffee', price: 4334, origin: 'Panama', process: 'Washed', flavors: ['Apricot', 'Jasmine', 'Lemon', 'White Peach'] },
+  { name: 'Abu #3160 Geisha Washed Anaerobic', roaster: 'Tanat Coffee', price: 5999, origin: 'Panama', process: 'Washed Anaerobic', flavors: ['Jasmine', 'Apricot', 'Pear', 'Lemon'] },
+  { name: 'El Injerto Geisha Washed', roaster: 'Tanat Coffee', price: 3420, origin: 'Guatemala', process: 'Washed', flavors: ['White Flowers', 'Honey', 'Lemon', 'Grapefruit'] },
+  { name: 'Elto Elora Anaerobic 72h', roaster: 'Tanat Coffee', price: 3609, origin: 'Ethiopia', process: 'Anaerobic 72h', flavors: ['Mandarin orange', 'Star fruit', 'Strawberry blossom', 'Pomelo'] },
+  { name: 'Ana Sora Anaerobic Natural', roaster: 'Tanat Coffee', price: 2521, origin: 'Ethiopia', process: 'Anaerobic Natural', flavors: ['Strawberry', 'White Peach', 'Black Tea'] },
+  { name: 'Alo Dark Room Washed Lot #13', roaster: 'Tanat Coffee', price: 6344, origin: 'Ethiopia', process: 'Washed', flavors: ['Jasmine', 'Candied Lemon', 'Lemongrass', 'White Peach'] },
+  { name: 'Alo Dark Room Natural Lot #27', roaster: 'Tanat Coffee', price: 6344, origin: 'Ethiopia', process: 'Natural', flavors: ['Honey', 'Jasmine', 'Citrus', 'White Grape', 'Mandarin'] },
+  { name: 'Finca Milan Vanilla Process', roaster: 'Tanat Coffee', price: 3420, origin: 'Colombia', process: 'Vanilla Process', flavors: ['Vanilla', 'Nougat', 'Cinnamon'] },
+  { name: 'Finca la Riviera Sidra Tanat Lot', roaster: 'Tanat Coffee', price: 4153, origin: 'Colombia', process: 'Anaerobic Natural', flavors: ['Blood Orange', 'Strawberry', 'Lavender', 'Honey'] },
+  { name: 'Finca la Riviera Pink Bourbon', roaster: 'Tanat Coffee', price: 2561, origin: 'Colombia', process: 'Washed', flavors: ['Peach', 'Dragon fruit', 'Mandarin', 'Litchi'] },
+  { name: 'Aroma Nativo Sidra Lactic Lot #212', roaster: 'Tanat Coffee', price: 3937, origin: 'Colombia', process: 'Lactic', flavors: ['Lemongrass', 'Lime Zest', 'Eucalyptus'] },
+  { name: 'Gesha - Honey 753JHF - Finca Jurutungo', roaster: 'Hydrangea Coffee', price: 4560, origin: 'Panama', process: 'Honey', flavors: ['Sparkling Rose', 'Stone Fruit', 'Floral'] },
+  { name: 'Gesha - Natural - Finca Inmaculada', roaster: 'Hydrangea Coffee', price: 3344, origin: 'Colombia', process: 'Natural', flavors: ['Guava', 'Red Plum', 'Carnation'] },
+  { name: 'SL28 - Anaerobic Natural - Volcan Azul', roaster: 'Hydrangea Coffee', price: 3040, origin: 'Costa Rica', process: 'Anaerobic Natural', flavors: ['Mulled Red Wine', 'Date', 'Floral'] },
+  { name: 'Gesha - Horizon - Don Eduardo', roaster: 'Hydrangea Coffee', price: 8740, origin: 'Panama', process: 'Yeast Inoculated Natural, Washed Finish', flavors: ['Strawberry', 'Plum', 'Dahlia'] },
+  { name: 'Gesha - Iridescence - Savage Coffee', roaster: 'Hydrangea Coffee', price: 5092, origin: 'Panama', process: 'Carbonic Macerated, Washed', flavors: ['Pomelo', 'Orange Blossom', 'Pineapple'] },
+  { name: 'Geisha - Letty Bermudez - Finca El Paraiso', roaster: 'Hydrangea Coffee', price: 4408, origin: 'Colombia', process: 'Double Fermentation Thermal Shock', flavors: ['White Peach', 'Jasmine Milk Tea', 'Dried Rose'] },
+  { name: 'Castillo - Lychee - Finca El Paraiso', roaster: 'Hydrangea Coffee', price: 2660, origin: 'Colombia', process: 'Double Anaerobic Thermal Shock', flavors: ['Osmanthus', 'Lychee', 'Kasugai Gummies'] },
+  { name: 'Castillo - Thermal Shock Decaf - Finca El Paraiso', roaster: 'Hydrangea Coffee', price: 2736, origin: 'Colombia', process: 'Decaffeinated Thermal Shock Washed', flavors: ['Raspberries', 'Peach', 'Key Lime'] },
+  { name: 'Geisha - Luna Bermudez - Finca El Paraiso', roaster: 'Hydrangea Coffee', price: 4408, origin: 'Colombia', process: 'Double Fermentation Thermal Shock', flavors: ['Egg Waffle', 'Blueberry', 'High Mountain Oolong Tea'] },
+];
+
+// ===== Flavor-to-Color Category Mapping =====
+// 8 types based on flavor profiles, mapped to hue ranges on color wheel
+const beanTypes = [
+  {
+    id: 'FLRL',
+    typeName: 'Floral Dreamer',
+    hueRange: [300, 360],
+    colors: ['#F06292', '#F48FB1'],
+    stats: { fruity: 60, floral: 95, sweet: 75, citrus: 40, rich: 20 },
+    keywords: ['Jasmine', 'Floral', 'Rose', 'Flowers', 'White Flowers', 'Orange Blossom', 'Cherry Blossom', 'Dahlia', 'Carnation', 'Dried Rose', 'Hibiscus', 'Sparkling Rose', 'Osmanthus', 'Lavender', 'Strawberry blossom'],
+    desc: '旅先で見つけた花畑に思わず立ち止まるタイプ。ジャスミンやローズの香りに心を奪われ、花の名前を一つずつ覚えていく繊細な旅人です。ガーデンでお花の手入れをしながら、花びらを浮かべたコーヒーを夢想中。LiLiに「また寄り道？」と言われても、美しいものを見逃せないロマンチストなのです。',
+    best: 'CTRS',
+    good: 'TRPC'
+  },
+  {
+    id: 'CTRS',
+    typeName: 'Citrus Explorer',
+    hueRange: [45, 80],
+    colors: ['#FFD54F', '#FFE082'],
+    stats: { fruity: 70, floral: 40, sweet: 55, citrus: 95, rich: 15 },
+    keywords: ['Lemon', 'Tangerine', 'Grapefruit', 'Orange', 'Lime', 'Citrus', 'Mandarin', 'Bergamot', 'Lemon Candy', 'Candied Lemon', 'Lemongrass', 'Pink Grapefruit', 'Pomelo', 'Lime Zest', 'Lemon Zest', 'Blood Orange', 'Orange Peel', 'Key Lime', 'White Grapefruit', 'Star fruit', 'Bright Citrus'],
+    desc: '地図も持たずに「おいしいもの」の匂いだけで世界を駆け回る冒険家。レモンやベルガモットのような鮮烈な発見を求め、まだ誰も知らないコーヒー農園を探し当てます。guguに「次はどこ行く？」と聞かれると、目を輝かせて3つの候補を即答。好奇心がコンパス代わりの探究者です。',
+    best: 'FLRL',
+    good: 'BERY'
+  },
+  {
+    id: 'BERY',
+    typeName: 'Berry Romantic',
+    hueRange: [330, 360],
+    colors: ['#EF5350', '#E57373'],
+    stats: { fruity: 95, floral: 50, sweet: 80, citrus: 30, rich: 40 },
+    keywords: ['Strawberry', 'Raspberry', 'Blueberry', 'Cherry', 'Blackberry', 'Cranberry', 'Blackcurrant', 'Mixed Berries', 'Red Berries', 'Berries', 'Strawberry Milk', 'Blueberry Jam', 'Red Plum', 'Plum', 'Rich Red Fruit', 'Grapes', 'Grape', 'Wine Gums'],
+    desc: '旅先の市場で宝石のようなベリーを見つけると、全部味見せずにいられない情熱家。甘酸っぱい冒険が大好きで、一度好きになったコーヒー農園には何度でも通い詰めます。森の中で新種のキノコやベリーを探して夢中になる姿は、まるでguguがおやつを探す時みたい。感受性の塊のような旅人です。',
+    best: 'TRPC',
+    good: 'SWET'
+  },
+  {
+    id: 'TRPC',
+    typeName: 'Tropical Free Spirit',
+    hueRange: [80, 140],
+    colors: ['#66BB6A', '#81C784'],
+    stats: { fruity: 90, floral: 30, sweet: 85, citrus: 45, rich: 25 },
+    keywords: ['Mango', 'Pineapple', 'Tropical Fruits', 'Watermelon', 'Passion Fruit', 'Guava', 'Kiwi', 'Dragon fruit', 'Green Apple', 'Shine Muscat', 'Nectarine', 'Litchi', 'Lychee', 'White Grape'],
+    desc: 'のんきでぐーたらだけど、おいしいものへの嗅覚は天才的。南国の果物市場で寝転がりながら最高のマンゴーを見つけ出す、guguそのものな旅人です。型にはまらない自由な発想で、コーヒーにパイナップルを合わせちゃうようなクリエイティブさ。一緒にいるだけで場がトロピカルに明るくなります。',
+    best: 'BERY',
+    good: 'CTRS'
+  },
+  {
+    id: 'PCHJ',
+    typeName: 'Peach Harmonist',
+    hueRange: [15, 45],
+    colors: ['#FFAB91', '#FFCCBC'],
+    stats: { fruity: 80, floral: 65, sweet: 90, citrus: 35, rich: 30 },
+    keywords: ['Peach', 'White Peach', 'Yellow Pear', 'Apricot', 'Stone Fruit', 'Pear', 'Peach Gummies'],
+    desc: '旅の仲間みんなを穏やかにまとめるハーモニスト。ピーチのようなまろやかな優しさで、guguとLiLiがケンカした時もそっと間に入ります。ガーデンのベンチでみんなにコーヒーを淹れてあげるのが至福の時間。本当は寂しがりやな一面もあるけれど、自然体でいる姿が一番の魅力です。',
+    best: 'FLRL',
+    good: 'TEAW'
+  },
+  {
+    id: 'TEAW',
+    typeName: 'Tea Philosopher',
+    hueRange: [140, 200],
+    colors: ['#4DD0E1', '#80DEEA'],
+    stats: { fruity: 30, floral: 70, sweet: 45, citrus: 50, rich: 55 },
+    keywords: ['Earl Grey', 'Oolong', 'Black Tea', 'Green Tea', 'Earl Grey Tea', 'Rose Tea', 'Tea-like', 'Oolong Tea', 'High Mountain Oolong Tea', 'Jasmine Milk Tea', 'Chamomile', 'Tea Florals'],
+    desc: '何も考えてないように見えて、実はクレバーなタイプ。LiLiのように賢くてしっかり者で、旅の計画は完璧に立てるのに、気づくとguguと一緒にお茶を飲みながらぼんやりしています。森で新種のキノコを見つけた時のように、静かだけど確かな発見をする哲学者肌の旅人です。',
+    best: 'SWET',
+    good: 'PCHJ'
+  },
+  {
+    id: 'SWET',
+    typeName: 'Sweet Comforter',
+    hueRange: [200, 260],
+    colors: ['#64B5F6', '#90CAF9'],
+    stats: { fruity: 40, floral: 35, sweet: 95, citrus: 20, rich: 70 },
+    keywords: ['Caramel', 'Honey', 'Vanilla', 'Chocolate', 'White Chocolate', 'Dark Chocolate', 'Chocolate Bonbon', 'Nougat', 'Panela', 'Hazelnut', 'Coconut', 'Powdery Candy', 'Bubblegum', 'Kasugai Gummies', 'Egg Waffle', 'Cinnamon', 'Smooth', 'Sweet', 'Sweet Finish', 'Sweet & Aromatic', 'Round', 'Creamy'],
+    desc: '旅先のどこにいても「おうち」のような安心感を作り出す天才。キャラメルやバニラのような心安らぐ甘さで、疲れた仲間を癒します。guguが食べすぎてお腹を壊した時も優しく看病してくれる、ガーデンのお母さん的存在。おいしいヨーグルトとコーヒーを組み合わせるのが得意技です。',
+    best: 'TEAW',
+    good: 'WNSP'
+  },
+  {
+    id: 'WNSP',
+    typeName: 'Wine & Spice Maverick',
+    hueRange: [260, 330],
+    colors: ['#AB47BC', '#CE93D8'],
+    stats: { fruity: 55, floral: 45, sweet: 40, citrus: 25, rich: 95 },
+    keywords: ['Mulled Red Wine', 'Wine', 'Fruit Punch', 'Spicy', 'Mulling Spices', 'Cardamom', 'Pink Pepper', 'Eucalyptus', 'Malty', 'Roasted Nuts', 'Date', 'Raisin', 'Fermented', 'Complex', 'Violet'],
+    desc: '誰も行かないような秘境に一人で突き進む異端児。ワインやスパイスのように複雑で奥深い味わいを求め、塔を登ったり洞窟を探検したり。一見クールだけど、実は仲間思い。夜のガーデンでguguたちに旅の土産話を聞かせる時の表情は、どこか優しい。独自の美学で周囲を魅了する謎多き旅人です。',
+    best: 'SWET',
+    good: 'BERY'
+  }
+];
+
+// ===== Assign each bean to a type =====
+function classifyBean(bean) {
+  let bestType = null;
+  let bestScore = -1;
+  for (const type of beanTypes) {
+    let score = 0;
+    for (const flavor of bean.flavors) {
+      for (const keyword of type.keywords) {
+        if (flavor.toLowerCase().includes(keyword.toLowerCase()) || keyword.toLowerCase().includes(flavor.toLowerCase())) {
+          score += 2;
+        }
+      }
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestType = type;
+    }
+  }
+  // fallback: if no match at all, assign to SWET
+  return bestType || beanTypes.find(t => t.id === 'SWET');
+}
+
+// Pre-classify all beans
+const beanClassifications = allBeans.map(bean => ({
+  ...bean,
+  type: classifyBean(bean)
+}));
+
+// ===== Color Names =====
+function getColorName(h, s, l) {
+  if (s < 15) {
+    if (l < 25) return 'ミッドナイト';
+    if (l < 50) return 'チャコール';
+    if (l < 75) return 'シルバー';
+    return 'スノーホワイト';
+  }
+  if (l < 20) return 'ディープブラック';
+  const names = [
+    [0, 'スカーレット'], [15, 'コーラル'], [30, 'アンバー'],
+    [45, 'ゴールド'], [60, 'レモン'], [75, 'ライム'],
+    [90, 'エメラルド'], [120, 'フォレスト'], [150, 'ミント'],
+    [165, 'ティール'], [180, 'シアン'], [195, 'セルリアン'],
+    [210, 'アズール'], [225, 'コバルト'], [240, 'インディゴ'],
+    [260, 'バイオレット'], [280, 'パープル'], [295, 'マゼンタ'],
+    [310, 'フューシャ'], [330, 'ローズ'], [345, 'クリムゾン'], [360, 'スカーレット']
+  ];
+  for (let i = names.length - 1; i >= 0; i--) {
+    if (h >= names[i][0]) return names[i][1];
+  }
+  return 'スカーレット';
+}
+
+// ===== Screen Navigation =====
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function goToColor() { showScreen('colorScreen'); initColorWheel(); }
+function retry() { showScreen('colorScreen'); initColorWheel(); }
+
+// ===== Color Wheel =====
+let wheelCanvas, wheelCtx, wheelRadius, wheelCenterX, wheelCenterY;
+let isDragging = false;
+
+function initColorWheel() {
+  wheelCanvas = document.getElementById('colorWheel');
+  const container = wheelCanvas.parentElement;
+  const size = container.clientWidth;
+  wheelCanvas.width = size * 2;
+  wheelCanvas.height = size * 2;
+  wheelCanvas.style.width = size + 'px';
+  wheelCanvas.style.height = size + 'px';
+  wheelCtx = wheelCanvas.getContext('2d');
+  wheelRadius = size;
+  wheelCenterX = size;
+  wheelCenterY = size;
+  drawWheel();
+  updateSelectorPosition();
+
+  wheelCanvas.addEventListener('pointerdown', onWheelDown);
+  wheelCanvas.addEventListener('pointermove', onWheelMove);
+  wheelCanvas.addEventListener('pointerup', () => isDragging = false);
+  wheelCanvas.addEventListener('pointerleave', () => isDragging = false);
+
+  document.getElementById('brightnessSlider').addEventListener('input', (e) => {
+    selectedLight = parseInt(e.target.value);
+    drawWheel();
+    updateColorDisplay();
+  });
+}
+
+function drawWheel() {
+  const cx = wheelCenterX, cy = wheelCenterY, r = wheelRadius;
+  wheelCtx.clearRect(0, 0, wheelCanvas.width, wheelCanvas.height);
+  for (let angle = 0; angle < 360; angle += 0.5) {
+    const startAngle = (angle - 1) * Math.PI / 180;
+    const endAngle = (angle + 1) * Math.PI / 180;
+    const gradient = wheelCtx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    const light = selectedLight;
+    gradient.addColorStop(0, `hsl(${angle}, 10%, ${light}%)`);
+    gradient.addColorStop(0.5, `hsl(${angle}, 70%, ${light}%)`);
+    gradient.addColorStop(1, `hsl(${angle}, 100%, ${Math.max(light - 10, 15)}%)`);
+    wheelCtx.beginPath();
+    wheelCtx.moveTo(cx, cy);
+    wheelCtx.arc(cx, cy, r, startAngle, endAngle);
+    wheelCtx.closePath();
+    wheelCtx.fillStyle = gradient;
+    wheelCtx.fill();
+  }
+  const edgeGrad = wheelCtx.createRadialGradient(cx, cy, r - 2, cx, cy, r + 2);
+  edgeGrad.addColorStop(0, 'transparent');
+  edgeGrad.addColorStop(1, '#0a0a0a');
+  wheelCtx.beginPath();
+  wheelCtx.arc(cx, cy, r + 2, 0, Math.PI * 2);
+  wheelCtx.fillStyle = edgeGrad;
+  wheelCtx.fill();
+}
+
+function onWheelDown(e) { isDragging = true; pickColor(e); }
+function onWheelMove(e) { if (!isDragging) return; pickColor(e); }
+
+function pickColor(e) {
+  const rect = wheelCanvas.getBoundingClientRect();
+  const scale = wheelCanvas.width / rect.width;
+  const x = (e.clientX - rect.left) * scale - wheelCenterX;
+  const y = (e.clientY - rect.top) * scale - wheelCenterY;
+  const dist = Math.sqrt(x * x + y * y);
+  if (dist > wheelRadius) return;
+  let angle = Math.atan2(y, x) * 180 / Math.PI;
+  if (angle < 0) angle += 360;
+  selectedHue = Math.round(angle);
+  selectedSat = Math.round(Math.min((dist / wheelRadius) * 100, 100));
+  updateSelectorPosition();
+  updateColorDisplay();
+}
+
+function updateSelectorPosition() {
+  const selector = document.getElementById('wheelSelector');
+  const rect = wheelCanvas.getBoundingClientRect();
+  const r = (selectedSat / 100) * (rect.width / 2);
+  const rad = selectedHue * Math.PI / 180;
+  const x = rect.width / 2 + r * Math.cos(rad);
+  const y = rect.height / 2 + r * Math.sin(rad);
+  selector.style.left = x + 'px';
+  selector.style.top = y + 'px';
+  selector.style.backgroundColor = `hsl(${selectedHue}, ${selectedSat}%, ${selectedLight}%)`;
+}
+
+function updateColorDisplay() {
+  selectedHex = hslToHex(selectedHue, selectedSat, selectedLight);
+  document.getElementById('colorSwatch').style.background = selectedHex;
+  document.getElementById('colorHex').textContent = selectedHex.toUpperCase();
+  document.getElementById('colorName').textContent = getColorName(selectedHue, selectedSat, selectedLight);
+}
+
+function hslToHex(h, s, l) {
+  s /= 100; l /= 100;
+  const a = s * Math.min(l, 1 - l);
+  const f = n => { const k = (n + h / 30) % 12; return l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1); };
+  return '#' + [f(0), f(8), f(4)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
+}
+
+// ===== Diagnosis Logic =====
+function findBeanType(h, s, l) {
+  // Low saturation fallback
+  if (s < 20) {
+    return l < 50 ? beanTypes.find(t => t.id === 'WNSP') : beanTypes.find(t => t.id === 'SWET');
+  }
+
+  // Match hue to type, handling wrap-around for FLRL and BERY
+  let bestType = null;
+  let bestDist = Infinity;
+
+  for (const type of beanTypes) {
+    const [lo, hi] = type.hueRange;
+    let dist;
+    if (lo <= hi) {
+      if (h >= lo && h < hi) dist = 0;
+      else {
+        const d1 = Math.min(Math.abs(h - lo), 360 - Math.abs(h - lo));
+        const d2 = Math.min(Math.abs(h - hi), 360 - Math.abs(h - hi));
+        dist = Math.min(d1, d2);
+      }
+    } else {
+      // wrap-around (e.g. 330-360 means 330..360 OR 0..360)
+      if (h >= lo || h < (hi % 360)) dist = 0;
+      else {
+        const d1 = Math.min(Math.abs(h - lo), 360 - Math.abs(h - lo));
+        const d2 = Math.min(Math.abs(h - (hi % 360)), 360 - Math.abs(h - (hi % 360)));
+        dist = Math.min(d1, d2);
+      }
+    }
+
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestType = type;
+    }
+  }
+
+  return bestType || beanTypes[0];
+}
+
+function pickBeanFromType(type) {
+  const matching = beanClassifications.filter(b => b.type.id === type.id);
+  if (matching.length === 0) return beanClassifications[0];
+  // Pick a random one from matching
+  return matching[Math.floor(Math.random() * matching.length)];
+}
+
+function getOtherBeansOfType(type, excludeName) {
+  return beanClassifications
+    .filter(b => b.type.id === type.id && b.name !== excludeName)
+    .slice(0, 4);
+}
+
+function startDiagnosis() {
+  showScreen('loadingScreen');
+  const fill = document.getElementById('loadingBarFill');
+  let progress = 0;
+  const interval = setInterval(() => {
+    progress += Math.random() * 15 + 5;
+    if (progress > 100) progress = 100;
+    fill.style.width = progress + '%';
+    if (progress >= 100) {
+      clearInterval(interval);
+      setTimeout(() => showResult(), 400);
+    }
+  }, 200);
+}
+
+function showResult() {
+  const type = findBeanType(selectedHue, selectedSat, selectedLight);
+  const bean = pickBeanFromType(type);
+
+  // Dynamic colors from user's selected HSL (not fixed per type)
+  const h = selectedHue;
+  const s = selectedSat;
+  const l = selectedLight;
+  // c1: main body color — use selected color but ensure good saturation/lightness for character
+  const c1Sat = Math.max(s, 45);         // at least 45% saturation
+  const c1Light = Math.min(Math.max(l, 50), 72); // clamp 50-72% lightness for vivid but not too dark/light
+  const dynC1 = hslToHex(h, c1Sat, c1Light);
+  // c2: lighter pastel version for gradients/highlights
+  const c2Sat = Math.max(c1Sat - 15, 30);
+  const c2Light = Math.min(c1Light + 12, 85);
+  const dynC2 = hslToHex(h, c2Sat, c2Light);
+
+  // Store dynamic colors on type for character generation
+  type._dynColors = [dynC1, dynC2];
+
+  // Set colors (use dynamic colors for result screen too)
+  const rs = document.getElementById('resultScreen');
+  rs.style.setProperty('--result-color-1', dynC1);
+  rs.style.setProperty('--result-color-2', dynC2);
+
+  // Type info
+  document.getElementById('resultMBTI').textContent = type.id;
+  document.getElementById('resultName').textContent = bean.name;
+  document.getElementById('resultRoaster').textContent = bean.roaster;
+  document.getElementById('resultOrigin').textContent = `${bean.origin} / ${bean.process}`;
+  document.getElementById('resultProcess').textContent = type.typeName;
+  // Price removed (diagnosis mode)
+  document.getElementById('resultDesc').textContent = type.desc;
+
+  // Flavor tags
+  const flavorsEl = document.getElementById('resultFlavors');
+  flavorsEl.innerHTML = bean.flavors.map(f => `<span class="flavor-tag">${f}</span>`).join('');
+
+  // Character
+  generateCharacter(type);
+
+  // Stats
+  const statsContainer = document.getElementById('statsContainer');
+  statsContainer.innerHTML = '';
+  const statLabels = { fruity: 'フルーティ', floral: 'フローラル', sweet: '甘味', citrus: 'シトラス', rich: 'リッチさ' };
+  for (const [key, label] of Object.entries(statLabels)) {
+    const value = type.stats[key];
+    const row = document.createElement('div');
+    row.className = 'stat-row';
+    row.innerHTML = `
+      <span class="stat-label">${label}</span>
+      <div class="stat-bar-bg"><div class="stat-bar-fill" style="background:linear-gradient(90deg, ${type.colors[0]}, ${type.colors[1]})" data-width="${value}%"></div></div>
+      <span class="stat-value">${value}</span>
+    `;
+    statsContainer.appendChild(row);
+  }
+
+  // Compatibility
+  const bestType = beanTypes.find(t => t.id === type.best);
+  const goodType = beanTypes.find(t => t.id === type.good);
+  const compatContainer = document.getElementById('compatCards');
+  compatContainer.innerHTML = `
+    <div class="compat-card">
+      <div class="compat-card-label">☕ ベストマッチ</div>
+      <div class="compat-card-type" style="color:${bestType.colors[0]}">${bestType.id}</div>
+      <div class="compat-card-name">${bestType.typeName}</div>
+    </div>
+    <div class="compat-card">
+      <div class="compat-card-label">✨ グッドマッチ</div>
+      <div class="compat-card-type" style="color:${goodType.colors[0]}">${goodType.id}</div>
+      <div class="compat-card-name">${goodType.typeName}</div>
+    </div>
+  `;
+
+  // Same type beans
+  const otherBeans = getOtherBeansOfType(type, bean.name);
+  const alsoContainer = document.getElementById('alsoBeansContainer');
+  if (otherBeans.length > 0) {
+    alsoContainer.innerHTML = otherBeans.map(b => `
+      <div class="also-bean">
+        <span class="also-bean-name">${b.name}</span>
+        <span class="also-bean-roaster">${b.roaster}</span>
+      </div>
+    `).join('');
+  } else {
+    alsoContainer.innerHTML = '<div class="also-bean"><span class="also-bean-name">このタイプはあなただけの特別な一杯！</span></div>';
+  }
+
+  showScreen('resultScreen');
+
+  setTimeout(() => {
+    document.querySelectorAll('.stat-bar-fill').forEach(bar => {
+      bar.style.width = bar.dataset.width;
+    });
+  }, 200);
+}
+
+// ===== Character Generation (greekee gugu style) =====
+// Design language from reference:
+// - Organic blob silhouette (head+body merged), NOT separate head/body
+// - Irregular bumpy top outline (NOT symmetrical ear bumps)
+// - Large droopy half-lidded eyes with big white area, pupils at bottom
+// - Tiny pink tongue peeking out, small nose dot
+// - Belly curve line (internal detail, NOT outline)
+// - One hand showing small 3-finger spread, other hand hidden against body
+// - Very short legs, barely visible
+// - Small tail on one side
+// - THICK black outlines (~4px), uniform weight
+// - Flat single color fill, NO gradients
+// - Minimal detail, maximum charm
+
+function generateCharacter(type) {
+  const svg = document.getElementById('characterSvg');
+  const bg = document.getElementById('characterBg');
+  // Use dynamic colors from diagnosis if available, otherwise fallback to type defaults
+  const c1 = (type._dynColors && type._dynColors[0]) || type.colors[0];
+  const c2 = (type._dynColors && type._dynColors[1]) || type.colors[1];
+  bg.style.background = `radial-gradient(circle, ${c1}40, ${c2}25)`;
+  svg.innerHTML = getCharacterShapes(type, c1, c2);
+}
+
+function getCharacterShapes(type, c1, c2) {
+  // c1, c2 passed from generateCharacter (dynamic or fallback)
+  c1 = c1 || type.colors[0];
+  c2 = c2 || type.colors[1];
+  const id = type.id;
+  const OL = '#2a2a2a'; // outline color
+  const OW = 4;         // outline width
+
+  // viewBox: 230 x 283 (wider to fit tail)
+  // gugu × Powerpuff fusion design
+
+  // === SHARED BASE BODY ===
+  // Round head with 2 gugu bumps (ears), wide body with integrated thick short legs
+  const bodyPath = `
+    <path d="
+      M 80 252
+      Q 64 254 56 248
+      Q 50 242 56 238
+      Q 44 224 38 210
+      Q 34 196 34 178
+      Q 32 168 36 156
+      Q 38 130 46 108
+      Q 54 88 66 78
+      Q 62 66 66 58
+      Q 72 50 80 54
+      Q 86 58 84 66
+      Q 82 74 82 78
+      Q 94 72 107 72
+      Q 120 72 132 78
+      Q 132 74 130 66
+      Q 128 58 134 54
+      Q 142 50 148 58
+      Q 152 66 148 78
+      Q 160 88 168 108
+      Q 176 130 178 156
+      Q 182 168 180 178
+      Q 180 196 176 210
+      Q 170 224 164 238
+      Q 170 242 164 248
+      Q 156 254 144 252
+      L 132 252
+      Q 126 252 124 248
+      L 122 238
+      Q 118 232 107 232
+      Q 96 232 92 238
+      L 90 248
+      Q 88 252 82 252
+      Z
+    " fill="${c1}" stroke="${OL}" stroke-width="${OW}" stroke-linejoin="round"/>`;
+
+  // Tail (behind body, short curl to the right)
+  const tail = `
+    <path d="M 164 224 Q 182 220 194 212 Q 202 204 198 196 Q 194 190 190 196 Q 188 202 192 206"
+          fill="none" stroke="${OL}" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 164 224 Q 182 220 194 212 Q 202 204 198 196 Q 194 190 190 196 Q 188 202 192 206"
+          fill="none" stroke="${c1}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+  // === PER-TYPE VARIABLES ===
+  // ears: ear bump shape variations
+  // eyes: eye expression (white base + pupils + highlights)
+  // mouth: mouth shape
+  // hands: hand pose variations
+  // acc: accessory + environment motion
+  let ears, eyes, mouth, hands, acc;
+
+  // Default shared elements
+  const defaultEars = ''; // ears are part of body path by default
+  const defaultHands = `
+    <ellipse cx="24" cy="168" rx="14" ry="10" fill="${c1}" stroke="${OL}" stroke-width="3.5" transform="rotate(15,24,168)"/>
+    <ellipse cx="186" cy="168" rx="14" ry="10" fill="${c1}" stroke="${OL}" stroke-width="3.5" transform="rotate(-15,186,168)"/>`;
+
+  // Default eyes: tilted ovals with pupils + highlights
+  const defaultEyes = `
+    <ellipse cx="76" cy="142" rx="24" ry="30" fill="#fff" stroke="${OL}" stroke-width="${OW}" transform="rotate(8,76,142)"/>
+    <ellipse cx="138" cy="142" rx="24" ry="30" fill="#fff" stroke="${OL}" stroke-width="${OW}" transform="rotate(-8,138,142)"/>
+    <ellipse cx="80" cy="148" rx="14" ry="18" fill="${OL}" transform="rotate(8,80,148)"/>
+    <ellipse cx="134" cy="148" rx="14" ry="18" fill="${OL}" transform="rotate(-8,134,148)"/>
+    <circle cx="72" cy="136" r="6.5" fill="#fff"/>
+    <circle cx="126" cy="136" r="6.5" fill="#fff"/>
+    <circle cx="86" cy="154" r="3.5" fill="${c1}"/>
+    <circle cx="140" cy="154" r="3.5" fill="${c1}"/>`;
+
+  switch(id) {
+    case 'FLRL': // Floral Dreamer — dreamy sparkle eyes, gentle smile, symmetric flower crown + float
+      ears = '';
+      eyes = `
+        <ellipse cx="76" cy="142" rx="24" ry="30" fill="#fff" stroke="${OL}" stroke-width="${OW}" transform="rotate(8,76,142)"/>
+        <ellipse cx="138" cy="142" rx="24" ry="30" fill="#fff" stroke="${OL}" stroke-width="${OW}" transform="rotate(-8,138,142)"/>
+        <ellipse cx="80" cy="148" rx="14" ry="18" fill="${OL}" transform="rotate(8,80,148)"/>
+        <ellipse cx="134" cy="148" rx="14" ry="18" fill="${OL}" transform="rotate(-8,134,148)"/>
+        <circle cx="72" cy="136" r="6.5" fill="#fff"/>
+        <circle cx="126" cy="136" r="6.5" fill="#fff"/>
+        <circle cx="86" cy="154" r="3.5" fill="${c1}"/>
+        <circle cx="140" cy="154" r="3.5" fill="${c1}"/>
+        <circle cx="74" cy="144" r="2" fill="#fff" opacity="0.6"/>
+        <circle cx="128" cy="144" r="2" fill="#fff" opacity="0.6"/>`;
+      // Dreamy small round mouth
+      mouth = `
+        <ellipse cx="107" cy="182" rx="6" ry="5" fill="${OL}"/>
+        <ellipse cx="107" cy="180" rx="4.5" ry="3" fill="#FF8A80"/>`;
+      hands = defaultHands;
+      // Symmetric flower crown with float animation
+      acc = `
+        <g>
+          <animateTransform attributeName="transform" type="translate" values="0,0;0,-3;0,0" dur="3s" repeatCount="indefinite"/>
+          <circle cx="68" cy="72" r="8" fill="#FF85A8" stroke="#E0608A" stroke-width="1.5"/>
+          <circle cx="68" cy="72" r="3" fill="#FFD700"/>
+          <circle cx="84" cy="60" r="9" fill="#FFAAC4" stroke="#E0608A" stroke-width="1.5"/>
+          <circle cx="84" cy="60" r="3.5" fill="#fff" opacity="0.7"/>
+          <circle cx="107" cy="56" r="10" fill="#FF69B4" stroke="#E0608A" stroke-width="1.5"/>
+          <circle cx="107" cy="56" r="4" fill="#FFD700"/>
+          <circle cx="130" cy="60" r="9" fill="#FFAAC4" stroke="#E0608A" stroke-width="1.5"/>
+          <circle cx="130" cy="60" r="3.5" fill="#fff" opacity="0.7"/>
+          <circle cx="146" cy="72" r="8" fill="#FF85A8" stroke="#E0608A" stroke-width="1.5"/>
+          <circle cx="146" cy="72" r="3" fill="#FFD700"/>
+        </g>
+        <circle cx="15" cy="100" r="5" fill="#FFB6C1" opacity="0.8">
+          <animate attributeName="cy" values="100;60;100" dur="2s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="15;25;15" dur="3s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="200" cy="120" r="4" fill="#FF85A8" opacity="0.7">
+          <animate attributeName="cy" values="120;70;120" dur="1.8s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="200;210;200" dur="2.5s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="8" cy="220" r="3.5" fill="#FF69B4" opacity="0.6">
+          <animate attributeName="cy" values="220;170;220" dur="2.2s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="215" cy="200" r="4" fill="#FFAAC4" opacity="0.5">
+          <animate attributeName="cy" values="200;150;200" dur="2.6s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="40" cy="260" r="3" fill="#FF85A8" opacity="0.6">
+          <animate attributeName="cy" values="260;200;260" dur="1.6s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="40;55;40" dur="2s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="180" cy="250" r="3.5" fill="#FFB6C1" opacity="0.5">
+          <animate attributeName="cy" values="250;190;250" dur="2.4s" repeatCount="indefinite"/>
+        </circle>`;
+      break;
+
+    case 'CTRS': // Citrus Explorer — refreshing eyes, big grin, ear orange caps
+      ears = '';
+      // Refreshing bright eyes — slightly upward pupils for cheerful look
+      eyes = `
+        <ellipse cx="76" cy="142" rx="24" ry="30" fill="#fff" stroke="${OL}" stroke-width="${OW}" transform="rotate(8,76,142)"/>
+        <ellipse cx="138" cy="142" rx="24" ry="30" fill="#fff" stroke="${OL}" stroke-width="${OW}" transform="rotate(-8,138,142)"/>
+        <ellipse cx="78" cy="146" rx="13" ry="17" fill="${OL}" transform="rotate(8,78,146)"/>
+        <ellipse cx="136" cy="146" rx="13" ry="17" fill="${OL}" transform="rotate(-8,136,146)"/>
+        <circle cx="72" cy="136" r="7" fill="#fff"/>
+        <circle cx="128" cy="136" r="7" fill="#fff"/>
+        <circle cx="84" cy="152" r="3.5" fill="${c1}"/>
+        <circle cx="142" cy="152" r="3.5" fill="${c1}"/>`;
+      // Cheerful open mouth
+      mouth = `
+        <ellipse cx="107" cy="182" rx="9" ry="7" fill="${OL}"/>
+        <ellipse cx="107" cy="180" rx="7" ry="4" fill="#FF8A80"/>`;
+      // Right hand raised up
+      hands = `
+        <ellipse cx="24" cy="168" rx="14" ry="10" fill="${c1}" stroke="${OL}" stroke-width="3.5" transform="rotate(15,24,168)"/>
+        <ellipse cx="190" cy="148" rx="14" ry="10" fill="${c1}" stroke="${OL}" stroke-width="3.5" transform="rotate(-30,190,148)"/>`;
+      // Orange half-cap on each ear + juice drops
+      acc = `
+        <path d="M 56 58 Q 62 42 72 46 Q 78 50 78 58 Z" fill="#FFA726" stroke="#F57C00" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="66" cy="46" r="3" fill="#43A047"/>
+        <path d="M 136 58 Q 142 42 148 46 Q 158 50 158 58 Z" fill="#FFA726" stroke="#F57C00" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="148" cy="46" r="3" fill="#43A047"/>
+        <circle cx="205" cy="110" r="5" fill="#FFA726" opacity="0.8">
+          <animate attributeName="cy" values="110;50;110" dur="1.5s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="205;215;205" dur="2s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="215" cy="160" r="4" fill="#FFD54F" opacity="0.7">
+          <animate attributeName="cy" values="160;100;160" dur="1.8s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="10" cy="200" r="4" fill="#FFA726" opacity="0.6">
+          <animate attributeName="cy" values="200;140;200" dur="2s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="10;25;10" dur="2.5s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="195" cy="240" r="3.5" fill="#FFD54F" opacity="0.5">
+          <animate attributeName="cy" values="240;180;240" dur="1.6s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="25" cy="120" r="3" fill="#FF9800" opacity="0.6">
+          <animate attributeName="cy" values="120;60;120" dur="2.2s" repeatCount="indefinite"/>
+        </circle>
+        <ellipse cx="210" cy="80" rx="3" ry="5" fill="#FFA726" opacity="0.5" transform="rotate(30,210,80)">
+          <animate attributeName="cy" values="80;30;80" dur="1.4s" repeatCount="indefinite"/>
+        </ellipse>`;
+      break;
+
+    case 'BERY': // Berry Romantic — heart-sparkle eyes, shy smile, heart straw drink
+      ears = '';
+      eyes = `
+        <ellipse cx="76" cy="142" rx="24" ry="30" fill="#fff" stroke="${OL}" stroke-width="${OW}" transform="rotate(8,76,142)"/>
+        <ellipse cx="138" cy="142" rx="24" ry="30" fill="#fff" stroke="${OL}" stroke-width="${OW}" transform="rotate(-8,138,142)"/>
+        <ellipse cx="80" cy="148" rx="14" ry="18" fill="${OL}" transform="rotate(8,80,148)"/>
+        <ellipse cx="134" cy="148" rx="14" ry="18" fill="${OL}" transform="rotate(-8,134,148)"/>
+        <circle cx="72" cy="136" r="6.5" fill="#fff"/>
+        <circle cx="126" cy="136" r="6.5" fill="#fff"/>
+        <circle cx="86" cy="154" r="3.5" fill="${c1}"/>
+        <circle cx="140" cy="154" r="3.5" fill="${c1}"/>
+        <path d="M 83 151 Q 85 148 87 151 Q 85 154 83 151" fill="#FF69B4" opacity="0.7"/>
+        <path d="M 137 151 Q 139 148 141 151 Q 139 154 137 151" fill="#FF69B4" opacity="0.7"/>`;
+      // Shy small round mouth
+      mouth = `
+        <ellipse cx="107" cy="182" rx="5" ry="4" fill="${OL}"/>
+        <ellipse cx="107" cy="180.5" rx="3.5" ry="2.5" fill="#FF8A80"/>`;
+      // Right hand holding heart straw drink
+      hands = `
+        <ellipse cx="24" cy="168" rx="14" ry="10" fill="${c1}" stroke="${OL}" stroke-width="3.5" transform="rotate(15,24,168)"/>
+        <ellipse cx="190" cy="158" rx="14" ry="10" fill="${c1}" stroke="${OL}" stroke-width="3.5" transform="rotate(-20,190,158)"/>`;
+      // Heart-shaped straw drink on right side + floating hearts
+      acc = `
+        <rect x="194" y="158" rx="4" width="20" height="28" fill="#FFB6C1" stroke="${OL}" stroke-width="2"/>
+        <ellipse cx="204" cy="158" rx="10" ry="3" fill="${c1}" stroke="${OL}" stroke-width="1.5"/>
+        <line x1="202" y1="158" x2="202" y2="130" stroke="#FF69B4" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M 196 130 Q 196 120 202 120 Q 208 120 208 130" fill="#FF69B4" stroke="#E91E63" stroke-width="1.5"/>
+        <path d="M 196 130 L 202 138 L 208 130" fill="#FF69B4" stroke="#E91E63" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M 12 120 Q 16 112 20 120 Q 16 128 12 120" fill="#FF69B4" opacity="0.8" stroke="none">
+          <animate attributeName="cy" values="0;-50;0" dur="1.8s" repeatCount="indefinite" attributeType="XML"/>
+          <animateTransform attributeName="transform" type="translate" values="0,0;8,-55;0,0" dur="1.8s" repeatCount="indefinite"/>
+        </path>
+        <path d="M 28 200 Q 33 190 38 200 Q 33 210 28 200" fill="#FF69B4" opacity="0.7" stroke="none">
+          <animateTransform attributeName="transform" type="translate" values="0,0;-10,-60;0,0" dur="2.2s" repeatCount="indefinite"/>
+        </path>
+        <path d="M 200 85 Q 205 77 210 85 Q 205 93 200 85" fill="#E91E63" opacity="0.7" stroke="none">
+          <animateTransform attributeName="transform" type="translate" values="0,0;12,-55;0,0" dur="1.6s" repeatCount="indefinite"/>
+        </path>
+        <circle cx="215" cy="140" r="4" fill="#FF69B4" opacity="0.6">
+          <animate attributeName="cy" values="140;80;140" dur="2s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="215;225;215" dur="2.8s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="5" cy="250" r="3.5" fill="#E91E63" opacity="0.7">
+          <animate attributeName="cy" values="250;190;250" dur="1.5s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="5;20;5" dur="2.2s" repeatCount="indefinite"/>
+        </circle>
+        <path d="M 190 240 Q 195 232 200 240 Q 195 248 190 240" fill="#FF69B4" opacity="0.6" stroke="none">
+          <animateTransform attributeName="transform" type="translate" values="0,0;-8,-50;0,0" dur="2.4s" repeatCount="indefinite"/>
+        </path>
+        <circle cx="40" cy="60" r="3" fill="#FF1744" opacity="0.5">
+          <animate attributeName="cy" values="60;10;60" dur="1.4s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="40;50;40" dur="2s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="180" cy="270" r="4.5" fill="#FFB6C1" opacity="0.6">
+          <animate attributeName="cy" values="270;210;270" dur="2.6s" repeatCount="indefinite"/>
+        </circle>`;
+      break;
+
+    case 'TRPC': // Tropical Free Spirit — big happy eyes, wide smile, hibiscus crown
+      ears = '';
+      eyes = `
+        <ellipse cx="76" cy="142" rx="26" ry="30" fill="#fff" stroke="${OL}" stroke-width="${OW}" transform="rotate(6,76,142)"/>
+        <ellipse cx="138" cy="142" rx="26" ry="30" fill="#fff" stroke="${OL}" stroke-width="${OW}" transform="rotate(-6,138,142)"/>
+        <ellipse cx="80" cy="146" rx="15" ry="18" fill="${OL}" transform="rotate(6,80,146)"/>
+        <ellipse cx="134" cy="146" rx="15" ry="18" fill="${OL}" transform="rotate(-6,134,146)"/>
+        <circle cx="72" cy="136" r="7" fill="#fff"/>
+        <circle cx="126" cy="136" r="7" fill="#fff"/>
+        <circle cx="86" cy="152" r="4" fill="${c1}"/>
+        <circle cx="140" cy="152" r="4" fill="${c1}"/>`;
+      // Big happy open mouth
+      mouth = `
+        <ellipse cx="107" cy="183" rx="10" ry="8" fill="${OL}"/>
+        <ellipse cx="107" cy="181" rx="8" ry="4.5" fill="#FF8A80"/>`;
+      // Left hand waving up
+      hands = `
+        <ellipse cx="18" cy="148" rx="14" ry="10" fill="${c1}" stroke="${OL}" stroke-width="3.5" transform="rotate(30,18,148)"/>
+        <ellipse cx="186" cy="168" rx="14" ry="10" fill="${c1}" stroke="${OL}" stroke-width="3.5" transform="rotate(-15,186,168)"/>`;
+      // Hibiscus flower crown around head (moved from waist to head)
+      acc = `
+        <ellipse cx="107" cy="68" rx="48" ry="7" fill="none" stroke="#43A047" stroke-width="4" opacity="0.7"/>
+        <circle cx="62" cy="66" r="7" fill="#FF5252" stroke="#D32F2F" stroke-width="1.5"/>
+        <circle cx="62" cy="66" r="2.5" fill="#FFEB3B"/>
+        <circle cx="82" cy="60" r="6" fill="#FF7043" stroke="#E64A19" stroke-width="1.5"/>
+        <circle cx="82" cy="60" r="2" fill="#FFEB3B"/>
+        <circle cx="107" cy="58" r="7" fill="#FF5252" stroke="#D32F2F" stroke-width="1.5"/>
+        <circle cx="107" cy="58" r="2.5" fill="#FFEB3B"/>
+        <circle cx="132" cy="60" r="6" fill="#FF7043" stroke="#E64A19" stroke-width="1.5"/>
+        <circle cx="132" cy="60" r="2" fill="#FFEB3B"/>
+        <circle cx="152" cy="66" r="7" fill="#FF5252" stroke="#D32F2F" stroke-width="1.5"/>
+        <circle cx="152" cy="66" r="2.5" fill="#FFEB3B"/>
+        <circle cx="8" cy="200" r="5" fill="#43A047" opacity="0.7">
+          <animate attributeName="cy" values="200;140;200" dur="1.8s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="8;25;8" dur="2.5s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="210" cy="180" r="4.5" fill="#FF5252" opacity="0.7">
+          <animate attributeName="cy" values="180;120;180" dur="1.6s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="210;220;210" dur="2.2s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="220" cy="100" r="4" fill="#FF7043" opacity="0.6">
+          <animate attributeName="cy" values="100;40;100" dur="2s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="220;210;220" dur="3s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="15" cy="260" r="3.5" fill="#FFEB3B" opacity="0.7">
+          <animate attributeName="cy" values="260;200;260" dur="1.4s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="15;30;15" dur="2s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="200" cy="250" r="5" fill="#43A047" opacity="0.5">
+          <animate attributeName="cy" values="250;190;250" dur="2.2s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="25" cy="120" r="3" fill="#FF5252" opacity="0.6">
+          <animate attributeName="cy" values="120;60;120" dur="1.5s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="25;40;25" dur="2.4s" repeatCount="indefinite"/>
+        </circle>
+        <ellipse cx="215" cy="50" rx="3" ry="5" fill="#FF7043" opacity="0.5" transform="rotate(20,215,50)">
+          <animate attributeName="cy" values="50;5;50" dur="2.6s" repeatCount="indefinite"/>
+        </ellipse>`;
+      break;
+
+    case 'PCHJ': // Peach Harmonist — warm open eyes, munching peach pose
+      ears = '';
+      // Warm gentle open eyes — soft, relaxed pupils
+      eyes = `
+        <ellipse cx="76" cy="142" rx="24" ry="28" fill="#fff" stroke="${OL}" stroke-width="${OW}" transform="rotate(8,76,142)"/>
+        <ellipse cx="138" cy="142" rx="24" ry="28" fill="#fff" stroke="${OL}" stroke-width="${OW}" transform="rotate(-8,138,142)"/>
+        <ellipse cx="80" cy="148" rx="13" ry="16" fill="${OL}" transform="rotate(8,80,148)"/>
+        <ellipse cx="134" cy="148" rx="13" ry="16" fill="${OL}" transform="rotate(-8,134,148)"/>
+        <circle cx="72" cy="136" r="6" fill="#fff"/>
+        <circle cx="126" cy="136" r="6" fill="#fff"/>
+        <circle cx="86" cy="154" r="3.5" fill="${c1}"/>
+        <circle cx="140" cy="154" r="3.5" fill="${c1}"/>`;
+      // Munching mouth — round open mouth
+      mouth = `
+        <ellipse cx="107" cy="182" rx="8" ry="6" fill="${OL}"/>
+        <ellipse cx="107" cy="180" rx="6" ry="3.5" fill="#FF8A80"/>`;
+      // Both hands up near face holding peach (munching pose)
+      hands = `
+        <ellipse cx="30" cy="156" rx="14" ry="10" fill="${c1}" stroke="${OL}" stroke-width="3.5" transform="rotate(25,30,156)"/>
+        <ellipse cx="184" cy="156" rx="14" ry="10" fill="${c1}" stroke="${OL}" stroke-width="3.5" transform="rotate(-25,184,156)"/>`;
+      // Peach held near mouth + cheek blush + sparkles
+      acc = `
+        <ellipse cx="200" cy="148" rx="14" ry="12" fill="#FFAB91" stroke="#FF8A65" stroke-width="2"/>
+        <ellipse cx="196" cy="150" rx="3" ry="2.5" fill="#FF8A80" opacity="0.5"/>
+        <path d="M 198 136 Q 195 128 190 126" stroke="#43A047" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M 200 136 Q 203 128 208 128" stroke="#43A047" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <ellipse cx="52" cy="172" rx="8" ry="4" fill="#FFAB91" opacity="0.35"/>
+        <ellipse cx="162" cy="172" rx="8" ry="4" fill="#FFAB91" opacity="0.35"/>
+        <circle cx="20" cy="110" r="4.5" fill="#FFAB91" opacity="0.7">
+          <animate attributeName="cy" values="110;50;110" dur="1.6s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="20;35;20" dur="2.2s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="16" cy="200" r="4" fill="#FF8A65" opacity="0.6">
+          <animate attributeName="cy" values="200;140;200" dur="2s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="16;30;16" dur="2.8s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="215" cy="90" r="5" fill="#FFAB91" opacity="0.7">
+          <animate attributeName="cy" values="90;30;90" dur="1.4s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="215;205;215" dur="2s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="210" cy="220" r="3.5" fill="#FF8A80" opacity="0.6">
+          <animate attributeName="cy" values="220;160;220" dur="1.8s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="5" cy="260" r="4" fill="#FFCCBC" opacity="0.7">
+          <animate attributeName="cy" values="260;200;260" dur="2.4s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="5;20;5" dur="1.8s" repeatCount="indefinite"/>
+        </circle>
+        <ellipse cx="190" cy="270" rx="3" ry="5" fill="#FF8A65" opacity="0.5">
+          <animate attributeName="cy" values="270;210;270" dur="1.5s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="190;200;190" dur="2.6s" repeatCount="indefinite"/>
+        </ellipse>
+        <circle cx="40" cy="50" r="3" fill="#FFAB91" opacity="0.5">
+          <animate attributeName="cy" values="50;5;50" dur="2.2s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="40;50;40" dur="3s" repeatCount="indefinite"/>
+        </circle>`;
+      break;
+
+    case 'TEAW': // Tea Philosopher — squinty smart eyes, small smile, holding teacup
+      ears = '';
+      // Slightly squinted / narrower eyes
+      eyes = `
+        <ellipse cx="76" cy="142" rx="22" ry="26" fill="#fff" stroke="${OL}" stroke-width="${OW}" transform="rotate(8,76,142)"/>
+        <ellipse cx="138" cy="142" rx="22" ry="26" fill="#fff" stroke="${OL}" stroke-width="${OW}" transform="rotate(-8,138,142)"/>
+        <ellipse cx="80" cy="148" rx="12" ry="16" fill="${OL}" transform="rotate(8,80,148)"/>
+        <ellipse cx="134" cy="148" rx="12" ry="16" fill="${OL}" transform="rotate(-8,134,148)"/>
+        <circle cx="72" cy="136" r="5.5" fill="#fff"/>
+        <circle cx="126" cy="136" r="5.5" fill="#fff"/>
+        <circle cx="86" cy="154" r="3" fill="${c1}"/>
+        <circle cx="140" cy="154" r="3" fill="${c1}"/>`;
+      // Calm small round mouth — tea sipping feel
+      mouth = `
+        <ellipse cx="107" cy="181" rx="5" ry="4.5" fill="${OL}"/>
+        <ellipse cx="107" cy="179.5" rx="3.5" ry="2.5" fill="#80CBC4"/>`;
+      hands = defaultHands;
+      // Teacup held on left side with steam
+      acc = `
+        <rect x="8" y="162" rx="4" width="24" height="20" fill="#B2DFDB" stroke="${OL}" stroke-width="2.5"/>
+        <path d="M 32 168 Q 42 168 42 175 Q 42 182 32 182" stroke="${OL}" stroke-width="2.5" fill="none"/>
+        <ellipse cx="20" cy="162" rx="12" ry="3.5" fill="${c1}" stroke="${OL}" stroke-width="2"/>
+        <path d="M 14 158 Q 12 146 16 138" stroke="${c1}" stroke-width="2" fill="none" opacity="0.5" stroke-linecap="round">
+          <animate attributeName="d" values="M14 158 Q12 146 16 138;M14 158 Q10 140 16 130;M14 158 Q12 146 16 138" dur="2s" repeatCount="indefinite"/>
+        </path>
+        <path d="M 24 158 Q 26 144 22 136" stroke="${c1}" stroke-width="1.5" fill="none" opacity="0.35" stroke-linecap="round">
+          <animate attributeName="d" values="M24 158 Q26 144 22 136;M24 158 Q28 138 22 128;M24 158 Q26 144 22 136" dur="2.5s" repeatCount="indefinite"/>
+        </path>
+        <circle cx="210" cy="100" r="4.5" fill="#4DD0E1" opacity="0.7">
+          <animate attributeName="cy" values="100;40;100" dur="1.6s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="210;220;210" dur="2.4s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="220" cy="200" r="4" fill="#80DEEA" opacity="0.6">
+          <animate attributeName="cy" values="200;140;200" dur="2s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="220;210;220" dur="2.8s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="215" cy="260" r="3.5" fill="#B2DFDB" opacity="0.5">
+          <animate attributeName="cy" values="260;200;260" dur="1.8s" repeatCount="indefinite"/>
+        </circle>
+        <ellipse cx="5" cy="80" rx="5" ry="3" fill="#4DD0E1" opacity="0.6" transform="rotate(30,5,80)">
+          <animate attributeName="cy" values="80;20;80" dur="1.4s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="5;18;5" dur="2s" repeatCount="indefinite"/>
+        </ellipse>
+        <circle cx="10" cy="240" r="3" fill="#80CBC4" opacity="0.7">
+          <animate attributeName="cy" values="240;180;240" dur="2.2s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="10;25;10" dur="1.6s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="200" cy="50" r="3.5" fill="#4DD0E1" opacity="0.5">
+          <animate attributeName="cy" values="50;5;50" dur="2.6s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="200;190;200" dur="2s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="30" cy="160" r="4" fill="#B2DFDB" opacity="0.6">
+          <animate attributeName="cy" values="160;100;160" dur="1.5s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="30;42;30" dur="2.4s" repeatCount="indefinite"/>
+        </circle>`;
+      break;
+
+    case 'SWET': // Sweet Comforter — excited sparkly eyes, big smile, ear hats + confetti
+      ears = '';
+      // Happy excited open eyes — big sparkly pupils
+      eyes = `
+        <ellipse cx="76" cy="142" rx="26" ry="32" fill="#fff" stroke="${OL}" stroke-width="${OW}" transform="rotate(6,76,142)"/>
+        <ellipse cx="138" cy="142" rx="26" ry="32" fill="#fff" stroke="${OL}" stroke-width="${OW}" transform="rotate(-6,138,142)"/>
+        <ellipse cx="80" cy="148" rx="15" ry="20" fill="${OL}" transform="rotate(6,80,148)"/>
+        <ellipse cx="134" cy="148" rx="15" ry="20" fill="${OL}" transform="rotate(-6,134,148)"/>
+        <circle cx="72" cy="136" r="7" fill="#fff"/>
+        <circle cx="126" cy="136" r="7" fill="#fff"/>
+        <circle cx="86" cy="154" r="4" fill="${c1}"/>
+        <circle cx="140" cy="154" r="4" fill="${c1}"/>
+        <circle cx="74" cy="144" r="2" fill="#fff" opacity="0.6"/>
+        <circle cx="128" cy="144" r="2" fill="#fff" opacity="0.6"/>`;
+      // Excited big open mouth
+      mouth = `
+        <ellipse cx="107" cy="183" rx="10" ry="8" fill="${OL}"/>
+        <ellipse cx="107" cy="181" rx="8" ry="4.5" fill="#FF8A80"/>`;
+      // Both hands raised up in celebration
+      hands = `
+        <ellipse cx="18" cy="148" rx="14" ry="10" fill="${c1}" stroke="${OL}" stroke-width="3.5" transform="rotate(30,18,148)"/>
+        <ellipse cx="196" cy="148" rx="14" ry="10" fill="${c1}" stroke="${OL}" stroke-width="3.5" transform="rotate(-30,196,148)"/>`;
+      // Small party hats on each ear + confetti animation
+      acc = `
+        <path d="M 60 64 L 68 42 L 76 64 Z" fill="#FFD700" stroke="#F9A825" stroke-width="1.5" stroke-linejoin="round"/>
+        <circle cx="68" cy="42" r="3.5" fill="#FF6B6B" stroke="#E53935" stroke-width="1"/>
+        <path d="M 138 64 L 146 42 L 154 64 Z" fill="#FFD700" stroke="#F9A825" stroke-width="1.5" stroke-linejoin="round"/>
+        <circle cx="146" cy="42" r="3.5" fill="#64B5F6" stroke="#42A5F5" stroke-width="1"/>
+        <rect x="12" y="88" width="6" height="6" fill="#FF6B6B" opacity="0.8" transform="rotate(25,15,91)">
+          <animate attributeName="y" values="88;30;88" dur="1.4s" repeatCount="indefinite"/>
+          <animate attributeName="x" values="12;25;12" dur="2s" repeatCount="indefinite"/>
+        </rect>
+        <rect x="204" y="82" width="5" height="7" fill="#64B5F6" opacity="0.7" transform="rotate(-15,207,86)">
+          <animate attributeName="y" values="82;20;82" dur="1.6s" repeatCount="indefinite"/>
+          <animate attributeName="x" values="204;215;204" dur="2.4s" repeatCount="indefinite"/>
+        </rect>
+        <rect x="24" y="230" width="6" height="5" fill="#FFD700" opacity="0.7" transform="rotate(40,27,233)">
+          <animate attributeName="y" values="230;170;230" dur="1.8s" repeatCount="indefinite"/>
+          <animate attributeName="x" values="24;10;24" dur="2.2s" repeatCount="indefinite"/>
+        </rect>
+        <rect x="190" y="220" width="5" height="6" fill="#81C784" opacity="0.7" transform="rotate(-30,193,223)">
+          <animate attributeName="y" values="220;160;220" dur="2s" repeatCount="indefinite"/>
+          <animate attributeName="x" values="190;200;190" dur="1.5s" repeatCount="indefinite"/>
+        </rect>
+        <circle cx="40" cy="120" r="5" fill="#FF69B4" opacity="0.7">
+          <animate attributeName="cy" values="120;60;120" dur="1.5s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="40;55;40" dur="2.2s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="180" cy="100" r="4.5" fill="#FFD700" opacity="0.7">
+          <animate attributeName="cy" values="100;40;100" dur="1.8s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="180;170;180" dur="2.6s" repeatCount="indefinite"/>
+        </circle>
+        <rect x="5" y="160" width="5" height="4" fill="#FF6B6B" opacity="0.6" transform="rotate(60,8,162)">
+          <animate attributeName="y" values="160;100;160" dur="2.2s" repeatCount="indefinite"/>
+          <animate attributeName="x" values="5;18;5" dur="1.8s" repeatCount="indefinite"/>
+        </rect>
+        <circle cx="215" cy="260" r="4" fill="#64B5F6" opacity="0.6">
+          <animate attributeName="cy" values="260;200;260" dur="1.4s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="215;205;215" dur="2s" repeatCount="indefinite"/>
+        </circle>
+        <rect x="100" y="5" width="4" height="5" fill="#FFD700" opacity="0.5" transform="rotate(45,102,8)">
+          <animate attributeName="y" values="5;-40;5" dur="2.6s" repeatCount="indefinite"/>
+          <animate attributeName="x" values="100;110;100" dur="1.6s" repeatCount="indefinite"/>
+        </rect>`;
+      break;
+
+    case 'WNSP': // Wine & Spice Maverick — cool half-lid eyes, smirk, leaning pose
+      ears = '';
+      // Half-lidded cool eyes (smaller pupil area visible)
+      eyes = `
+        <ellipse cx="76" cy="142" rx="24" ry="28" fill="#fff" stroke="${OL}" stroke-width="${OW}" transform="rotate(8,76,142)"/>
+        <ellipse cx="138" cy="142" rx="24" ry="28" fill="#fff" stroke="${OL}" stroke-width="${OW}" transform="rotate(-8,138,142)"/>
+        <ellipse cx="80" cy="150" rx="14" ry="16" fill="${OL}" transform="rotate(8,80,150)"/>
+        <ellipse cx="134" cy="150" rx="14" ry="16" fill="${OL}" transform="rotate(-8,134,150)"/>
+        <circle cx="72" cy="138" r="6" fill="#fff"/>
+        <circle cx="126" cy="138" r="6" fill="#fff"/>
+        <circle cx="86" cy="156" r="3.5" fill="${c1}"/>
+        <circle cx="140" cy="156" r="3.5" fill="${c1}"/>
+        <path d="M 54 130 Q 76 120 98 132" fill="${c1}" stroke="${OL}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M 118 132 Q 138 120 160 130" fill="${c1}" stroke="${OL}" stroke-width="3" stroke-linejoin="round"/>`;
+      // Cool smirk round mouth — slightly asymmetric
+      mouth = `
+        <ellipse cx="109" cy="181" rx="5.5" ry="4" fill="${OL}"/>
+        <ellipse cx="109" cy="179.5" rx="4" ry="2.5" fill="#CE93D8"/>`;
+      hands = defaultHands;
+      // Wine glass on right + aroma particles
+      acc = `
+        <ellipse cx="196" cy="150" rx="14" ry="9" fill="none" stroke="${OL}" stroke-width="2"/>
+        <path d="M 182 150 Q 182 162 196 162 Q 210 162 210 150" fill="#8E24AA" opacity="0.25" stroke="none"/>
+        <path d="M 182 150 Q 182 162 196 162 Q 210 162 210 150" fill="none" stroke="${OL}" stroke-width="2"/>
+        <line x1="196" y1="162" x2="196" y2="180" stroke="${OL}" stroke-width="2.5"/>
+        <line x1="186" y1="180" x2="206" y2="180" stroke="${OL}" stroke-width="2.5" stroke-linecap="round"/>
+        <ellipse cx="196" cy="152" rx="9" ry="5" fill="#8E24AA" opacity="0.2"/>
+        <circle cx="190" cy="134" r="4" fill="${c1}" opacity="0.7">
+          <animate attributeName="cy" values="134;74;134" dur="1.6s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="190;180;190" dur="2.2s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="202" cy="130" r="3.5" fill="${c2}" opacity="0.6">
+          <animate attributeName="cy" values="130;70;130" dur="2s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="202;212;202" dur="2.8s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="10" cy="100" r="5" fill="#AB47BC" opacity="0.7">
+          <animate attributeName="cy" values="100;40;100" dur="1.4s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="10;25;10" dur="2s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="220" cy="240" r="4" fill="#CE93D8" opacity="0.6">
+          <animate attributeName="cy" values="240;180;240" dur="1.8s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="220;210;220" dur="2.4s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="5" cy="220" r="3.5" fill="#8E24AA" opacity="0.5">
+          <animate attributeName="cy" values="220;160;220" dur="2.2s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="5;18;5" dur="1.6s" repeatCount="indefinite"/>
+        </circle>
+        <ellipse cx="15" cy="50" rx="3" ry="5" fill="#AB47BC" opacity="0.6" transform="rotate(25,15,50)">
+          <animate attributeName="cy" values="50;5;50" dur="2.6s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="15;28;15" dur="1.8s" repeatCount="indefinite"/>
+        </ellipse>
+        <circle cx="215" cy="60" r="3" fill="#CE93D8" opacity="0.5">
+          <animate attributeName="cy" values="60;10;60" dur="1.5s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="30" cy="270" r="4.5" fill="#8E24AA" opacity="0.6">
+          <animate attributeName="cy" values="270;210;270" dur="2.4s" repeatCount="indefinite"/>
+          <animate attributeName="cx" values="30;42;30" dur="2s" repeatCount="indefinite"/>
+        </circle>`;
+      break;
+
+    default:
+      ears = '';
+      eyes = defaultEyes;
+      mouth = `<path d="M 99 180 Q 107 187 115 180" stroke="${OL}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+      hands = defaultHands;
+      acc = '';
+  }
+
+  // Build SVG: tail → body → ears → hands → eyes → mouth → accessory
+  let svg = tail + bodyPath + ears + hands + eyes + mouth + acc;
+
+  return svg;
+}
+
+// ===== Share =====
+function shareResult() {
+  const type = findBeanType(selectedHue, selectedSat, selectedLight);
+  const bean = document.getElementById('resultName').textContent;
+  const text = `☕ 私のコーヒー豆タイプは「${type.id}」${type.typeName}！\nおすすめの豆: ${bean}\n\n${type.desc.substring(0, 60)}...\n\n#POPX珈琲豆診断 #CoffeeBeanPersonality`;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.querySelector('.share-btn');
+      btn.style.borderColor = '#4CAF50';
+      btn.style.color = '#4CAF50';
+      setTimeout(() => { btn.style.borderColor = ''; btn.style.color = ''; }, 2000);
+    });
+  }
+}
+
+window.addEventListener('resize', () => {
+  if (document.getElementById('colorScreen').classList.contains('active')) initColorWheel();
+});
+</script>
+</body>
+</html>
